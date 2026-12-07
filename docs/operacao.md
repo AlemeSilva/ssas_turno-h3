@@ -1,6 +1,6 @@
 # Operação: publicar, migrar e verificar
 
-**Estado:** levantado a 2026-09-27 do código, dos fluxos do GitHub e de comandos reais (`npm audit`, `git remote`, `CLI da Netlify`); atualizado a 2026-11-12 após aplicação da migração do Gerente e deploy do frontend. **Regra do Gerente, 2026-09-26: nunca fazer `git push` para `main` sem autorização explícita, mesmo quando pediu para implementar algo** — a autorização explícita para esta publicação foi dada em 2026-11-12. `DEPLOY.md`, na raiz do repositório, é um guia histórico de 2026-07-31 com informação hoje incorreta (uma equipa, datas e um CI que já não existem); não seguir os seus passos sem confirmar aqui primeiro.
+**Estado:** levantado a 2026-09-27 do código, dos fluxos do GitHub e de comandos reais (`npm audit`, `git remote`, `CLI da Netlify`); atualizado a 2026-12-07 para separar o push do frontend da aplicação manual de migrações Supabase. A última alteração à base aplicada em produção continua a ser `20261112103431`; `20261207110328` está apenas preparada localmente. **Regra do Gerente, 2026-09-26: nunca fazer `git push` para `main` sem autorização explícita, mesmo quando pediu para implementar algo.** `DEPLOY.md` e `ROLLOUT_PLAN.md`, na raiz, são apenas redirecionamentos para esta documentação.
 **Ler quando:** publicar uma alteração de código, de função do servidor ou de base de dados; escrever ou alterar um fluxo do GitHub; verificar algo contra a produção; decidir se um push é seguro.
 
 ## 1. As três coisas que "publicar" pode querer dizer
@@ -11,7 +11,7 @@ Não há um único botão de publicar: o ecrã, as funções do servidor e a bas
 | --- | --- | --- |
 | **Ecrã** (React/Vite) | A Netlify constrói e publica | `git push` para `main` |
 | **Funções do servidor** (Edge Functions) | Um fluxo do GitHub publica as três de uma vez | `git push` que altere `supabase/functions/**` ou `supabase/config.toml` |
-| **Base de dados** (migrações SQL) | À mão, com uma ligação direta | Nenhum — ninguém aplica isto automaticamente |
+| **Base de dados** (migrações SQL) | À mão, com uma ligação direta | Nenhum — nem o Git push nem a Netlify aplicam isto automaticamente |
 
 ## 2. Publicar o ecrã (Netlify)
 
@@ -32,10 +32,13 @@ Não há um único botão de publicar: o ecrã, as funções do servidor e a bas
 ## 4. Aplicar uma migração na base de dados
 
 - **Não há `supabase db push` nem CI a aplicar migrações.** As migrações em `supabase/migrations/` (`docs/base-de-dados.md`, secção 11) são aplicadas por ordem contra a produção. A última migração aplicada em produção é `20261112103431` (2026-11-12); foi comparada com a função publicada antes da alteração, aplicada e validada por teste transacional antes do deploy frontend.
+- **Estado da alteração atual:** `20261207110328_ferias_aprovadas_gerente_nao_bloqueiam_equipa.sql` está criada localmente e ainda não aplicada; a função ativa em produção continua a bloquear férias de colegas quando colidem com férias aprovadas do Gerente. A regra decidida e o seu âmbito estão em `docs/regras-entre-colegas.md` (COL-01) e `docs/decisoes.md`.
+- **Push e migração são atos diferentes:** um commit/push com `[skip netlify]` guarda a migração no Git e evita construir/publicar o frontend, mas não muda a base. A função só muda quando a instrução SQL é aplicada manualmente à base Supabase. Aplicar SQL sem push também seria tecnicamente possível, mas deixaria a produção sem a migração registada no repositório; o processo normal é versionar primeiro e aplicar depois, cada passo com a autorização exigida.
 - **Ligação:** `.db_conn`, na raiz do repositório (gitignored, nunca commitado) — a connection string direta (forma "pooler") do projeto Supabase `usqzsprhqxpupizhpenz`. Verificar este ficheiro **antes** de pedir credenciais ao Gerente; já existe.
-- **Sem `psql`, Docker nem a CLI da Supabase** disponíveis neste ambiente. As ligações fazem-se com um pequeno script Node (`pg`, instalado à parte na pasta de rascunho) que lê `.db_conn` e liga com `ssl: { rejectUnauthorized: false }`.
+- **Sem `psql`, Docker ou instalação local da CLI Supabase** neste ambiente. `npx supabase migration new` pode ser executado pontualmente para gerar o nome/ficheiro de migração; isso só cria um ficheiro local e não aplica SQL. As ligações diretas fazem-se com um pequeno script Node (`pg`, instalado à parte na pasta de rascunho) que lê `.db_conn` e liga com `ssl: { rejectUnauthorized: false }`.
 - **OP-04** Uma migração real que fica aplica-se autónoma (uma instrução de cada vez, sem embrulhar em transação — a maioria já traz o seu próprio `begin`/`commit` quando precisa). Uma consulta ou teste **exploratório** embrulha-se sempre em `begin; … rollback;`, mesmo que altere ou substitua uma função (`create or replace function` é transacional: a versão em produção só muda de facto num `commit`).
 - **OP-05** Depois de qualquer execução que tocou tabelas reais, provar por **consulta** que não sobrou resíduo (contar as linhas com os marcadores sintéticos usados), nunca só confiar no `rollback`.
+- **OP-10** Para uma alteração apenas de regra na base: rever e versionar a migração; pedir autorização explícita para o push; enviar para `main` com `[skip netlify]` para não construir o frontend; pedir autorização separada antes de aplicar a migração à produção; depois confirmar a função ativa e executar os testes pgTAP dentro de transação revertida. O push não substitui nem autoriza a aplicação da migração.
 
 ## 5. Testar as regras da base de dados (pgTAP) contra produção
 
@@ -68,7 +71,6 @@ Não há conta de teste à mão. Para ver e testar o ecrã autenticado sem tocar
 
 ## 9. Limites e lacunas conhecidos
 
-- `DEPLOY.md` e `ROLLOUT_PLAN.md`, na raiz, descrevem um processo e uma equipa de 2026-07/08 que já não correspondem à realidade (uma "Fase 1" de 9 utilizadores, um CI de pgTAP que foi removido, uma versão "0.0.0 pré-GA"). Ficam como registo histórico; **este ficheiro é a referência atual**.
 - Não há ambiente de staging: toda a verificação de ecrã faz-se com o Supabase falso (secção 6) ou, para a base de dados, com transações revertidas contra a produção real (secção 5).
 - `e2e.yml`, ao correr, semeia e apaga dados **na produção real**; por isso está desligado do push automático.
 - Não há registo automático de quando uma migração foi aplicada (nenhuma tabela de "migrações aplicadas"); a única prova é o estado atual do esquema e a auditoria (`docs/historico.md`).

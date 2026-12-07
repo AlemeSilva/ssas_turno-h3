@@ -36,14 +36,14 @@ docs/           — o "cérebro" da solução: uma regra, uma casa (ver CLAUDE.m
 
 1. `npm install`.
 2. Copiar `.env.example` para `.env.local` e preencher `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` do projeto Supabase (produção ou um projeto próprio de desenvolvimento — Project Settings → API no painel Supabase).
-3. Para um projeto Supabase **novo**: aplicar as migrações de `supabase/migrations/`, por ordem, no SQL Editor (ou `psql`/CLI); registar as contas em Supabase Auth e a linha correspondente em `usuarios` (perfil `OPERADOR` / `OPERADOR_H3` / `GERENTE`). Contra o projeto de **produção**, isto já está feito — não repetir.
+3. Para um projeto Supabase **novo**: aplicar as migrações de `supabase/migrations/` por ordem e criar as contas e respetivos perfis. A base de produção já está configurada; não repetir estes passos contra ela. O estado atual das migrações e o processo de aplicação estão em `docs/base-de-dados.md` e `docs/operacao.md`.
 4. `npm run dev`.
 
 Para verificar o ecrã autenticado sem credenciais reais, ver `docs/operacao.md`, secção 6 (Supabase falso, fora do repositório).
 
 ## Testes
 
-Quatro camadas — quadro completo, com o estado real e atualizado de cada uma, em [`docs/testes.md`](docs/testes.md) (`tests/README.md` é o mapa original, hoje desatualizado nos números). Resumo:
+O estado verificado das quatro camadas está em [`docs/testes.md`](docs/testes.md). Resumo dos comandos locais:
 
 ```bash
 npm run test:regras   # Camada 2 — Vitest, corre sempre
@@ -57,6 +57,6 @@ As Camadas 1 (pgTAP), 3 (Playwright) e 4 (stress) precisam de acesso a uma base 
 
 Toda a interface, os relatórios e a documentação estão em português europeu (pt-PT).
 
-## Outros documentos na raiz
+## Referências antigas
 
-`CRITERIOS_FUNCIONAIS.md`, `DEPLOY.md`, `ROLLOUT_PLAN.md` e `SECURITY_RECOMMENDATIONS.md` são anteriores ao conjunto `docs/` e estão, total ou parcialmente, ultrapassados — cada um diz no topo o que o substitui.
+`CRITERIOS_FUNCIONAIS.md`, `DEPLOY.md`, `ROLLOUT_PLAN.md` e `SECURITY_RECOMMENDATIONS.md` são apenas redirecionamentos para a documentação atual em `docs/`.

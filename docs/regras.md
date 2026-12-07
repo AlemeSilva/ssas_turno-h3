@@ -34,7 +34,7 @@
 | `HDC` | HDC-01 – HDC-27 | `docs/headcount.md` | Headcount Ideal, fecho mensal, Estudo de Cenários, relatório |
 | `PER` | PER-01 – PER-04 | `docs/perfis-e-permissoes.md` | Como funcionam os poderes e a RLS |
 | `EDG` | EDG-01 – EDG-12 | `docs/edge-functions.md` | As Edge Functions e os agendamentos |
-| `OP` | OP-01 – OP-09 | `docs/operacao.md` | Publicar, migrar, verificar |
+| `OP` | OP-01 – OP-10 | `docs/operacao.md` | Publicar, migrar, verificar |
 | `TES` | TES-01 – TES-05 | `docs/testes.md` | As quatro camadas de teste |
 
 Ficheiros sem prefixo próprio, porque são índices ou inventário (não regras): `docs/base-de-dados.md`, `docs/decisoes.md`, `docs/glossario.md`, `docs/limites-e-lacunas.md`, `docs/arquitetura-tecnica.md`, `docs/reconstrucao-do-zero.md`, este ficheiro, `CLAUDE.md`, `README.md`.
@@ -47,7 +47,7 @@ Uma dúzia de regras que atravessam toda a aplicação — quem só ler esta sec
 - **Quem saiu da equipa (`ativo = false`) não conta como ativo em nenhuma funcionalidade** — listas, relatórios, validações, alarmes. → USR-01.
 - **As cinco âncoras de data nunca se misturam**: escala/H3 (sábado), plano (quinta), relatório (sexta administrativa), férias/substitutos (semana civil, segunda), mês de uma semana H3 (o do sábado+3). → `docs/calendario-h3.md`, secção 1.
 - **Um alarme só existe depois de o seu critério estar escrito num ficheiro `docs/` e confirmado com o Gerente**, e só se testa com dados reais. → ALA-11, ALA-12.
-- **Nenhum período de férias ou licença se sobrepõe ao de outro colega ativo**, seja qual for o perfil. → COL-01.
+- **Férias/licenças não se sobrepõem entre colegas ativos**, com exceção específica de COL-01: férias aprovadas do Gerente titular não bloqueiam novos pedidos de férias dos demais; a migração ainda está pendente em produção. → COL-01, `docs/operacao.md`.
 - **Uma semana só tem um `OPERADOR_H3` em H3**, e o preenchimento anual exige no mínimo 3 ativos. → TUR-05 (um só H3 por semana), NOV-07 (mínimo 3).
 - **Um item de checklist ou uma tarefa concluída é imutável**; a única correção é "Destravar", com justificativa, reservado a Gerente ou delegado. → CHK-02.
 - **O Headcount Ideal e o Estudo de Cenários nunca podem divergir no ponto de partida**: os dois usam a mesma sequência de cálculo. → HDC-20.

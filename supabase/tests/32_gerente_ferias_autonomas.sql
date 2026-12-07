@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(18);
 
 -- Isola as datas deste teste sem deixar qualquer alteração persistente.
 delete from ferias
@@ -9,7 +9,7 @@ where data_inicio <= tests.dia(12, 31)
 create temp table _gerente_ids on commit drop as
 select
     tests.criar_usuario('Gerente Teste 32', 'gerente32@teste.pt', 'GERENTE') as gerente_id,
-    tests.criar_usuario('Colega A Teste 32', 'colega-a32@teste.pt', 'OPERADOR') as colega_a_id,
+    tests.criar_usuario('Colega A Teste 32', 'colega-a32@teste.pt', 'OPERADOR_H3') as colega_a_id,
     tests.criar_usuario('Colega B Teste 32', 'colega-b32@teste.pt', 'OPERADOR') as colega_b_id,
     tests.criar_usuario('Colega C Teste 32', 'colega-c32@teste.pt', 'OPERADOR') as colega_c_id,
     tests.criar_usuario('Delegado Teste 32', 'delegado32@teste.pt', 'OPERADOR') as delegado_id;
@@ -105,21 +105,52 @@ select is(
     'as férias do delegado continuam a aguardar aprovação'
 );
 
--- A exceção não remove a precedência do período aprovado do Gerente para
--- os restantes colegas.
+-- O período aprovado do Gerente continua visível, mas não impede férias
+-- dos restantes membros da equipa.
 select tests.autenticar_como((select gerente_id from _gerente_ids));
 select lives_ok(
     format($f$insert into ferias (usuario_id, data_inicio, data_fim, tipo) values (%L, %L, %L, 'FERIAS')$f$,
-           (select gerente_id from _gerente_ids), tests.segunda(12, 22), tests.segunda(12, 22)),
+           (select gerente_id from _gerente_ids), tests.segunda(12, 22), tests.segunda(12, 22) + 2),
     'o Gerente também pode registar outro período próprio sem sobreposição'
 );
 select tests.autenticar_como((select colega_a_id from _gerente_ids));
-select throws_ok(
+select lives_ok(
     format($f$insert into ferias (usuario_id, data_inicio, data_fim, tipo) values (%L, %L, %L, 'FERIAS')$f$,
            (select colega_a_id from _gerente_ids), tests.segunda(12, 22), tests.segunda(12, 22)),
+    'as férias aprovadas do Gerente não bloqueiam férias de um Operador H3'
+);
+select tests.autenticar_como((select gerente_id from _gerente_ids));
+update ferias
+   set status = 'APROVADA', aprovado_por = (select gerente_id from _gerente_ids), data_aprovacao = clock_timestamp()
+ where usuario_id = (select delegado_id from _gerente_ids) and data_inicio = tests.segunda(12, 1) - 7;
+select tests.autenticar_como((select delegado_id from _gerente_ids));
+select lives_ok(
+    format($f$insert into ferias (usuario_id, data_inicio, data_fim, tipo) values (%L, %L, %L, 'FERIAS')$f$,
+           (select delegado_id from _gerente_ids), tests.segunda(12, 22) + 1, tests.segunda(12, 22) + 1),
+    'as férias aprovadas do Gerente não bloqueiam férias de um delegado'
+);
+
+-- A nova exceção não permite férias entre colegas sobrepostas e não se
+-- estende a licenças de outros membros.
+select tests.autenticar_como((select gerente_id from _gerente_ids));
+update ferias
+   set status = 'APROVADA', aprovado_por = (select gerente_id from _gerente_ids), data_aprovacao = clock_timestamp()
+ where usuario_id = (select colega_b_id from _gerente_ids) and data_inicio = tests.segunda(12, 8);
+select tests.autenticar_como((select colega_b_id from _gerente_ids));
+select throws_ok(
+    format($f$insert into ferias (usuario_id, data_inicio, data_fim, tipo) values (%L, %L, %L, 'FERIAS')$f$,
+           (select colega_b_id from _gerente_ids), tests.segunda(12, 22), tests.segunda(12, 22)),
     'P0001',
     'Já existem férias/licença de outro colega sobrepostas a este período.',
-    'as férias aprovadas do Gerente continuam a bloquear sobreposição para colegas'
+    'férias aprovadas de outro colega continuam a bloquear'
+);
+select tests.autenticar_como((select colega_c_id from _gerente_ids));
+select throws_ok(
+    format($f$insert into ferias (usuario_id, data_inicio, data_fim, tipo) values (%L, %L, %L, 'LICENCA')$f$,
+           (select colega_c_id from _gerente_ids), tests.segunda(12, 22) + 2, tests.segunda(12, 22) + 2),
+    'P0001',
+    'Já existem férias/licença de outro colega sobrepostas a este período.',
+    'férias aprovadas do Gerente continuam a bloquear pedidos de licença'
 );
 
 -- O Gerente não está sujeito ao limite anual de 22 dias; a regra de ano

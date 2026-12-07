@@ -13,9 +13,10 @@ Aplicação de gestão de turnos da equipa DEOS/SAS (Accenture · Banco Montepio
 - **As cinco âncoras de data nunca se misturam** (escala/H3 = sábado, plano = quinta, relatório = sexta administrativa, férias/substitutos = semana civil, mês de uma semana H3 = o do sábado+3). (`docs/calendario-h3.md`)
 - **Um alarme só existe com o critério escrito e confirmado pelo Gerente, testado com dados reais.** (`docs/alarmes.md`, ALA-11/12)
 - **Nunca publicar (ecrã, funções ou base de dados) sem autorização explícita do Gerente**, mesmo quando o pedido foi "implementa isto". (`docs/operacao.md`, OP-02)
+- **Push não aplica migrações Supabase.** Um push com `[skip netlify]` só versiona uma migração sem publicar o frontend; a alteração da base é um passo manual separado e exige autorização explícita. (`docs/operacao.md`, secções 2 e 4)
 - **Uma alteração à base de dados só está terminada depois de correr contra dados reais** (transação revertida) e provar por consulta que não sobrou resíduo. (`docs/operacao.md`, OP-04/OP-05)
 - **Nunca simular condições em produção**, nem acionar ao vivo uma ação irreversível "só para verificar". (`docs/operacao.md`, OP-07/OP-08)
-- **Nenhum período de férias ou licença se sobrepõe ao de outro colega ativo**, seja qual for o perfil. (`docs/regras-entre-colegas.md`, COL-01)
+- **A sobreposição de férias segue COL-01**: a regra geral não permite coincidências entre colegas ativos; a exceção do Gerente permite férias dos colegas sobre férias aprovadas do titular. A exceção recíproca decidida em 2026-12-07 está em `20261207110328`, mas ainda não foi aplicada em produção — verificar `docs/operacao.md` antes de descrever o comportamento ativo.
 - **Uma semana só tem um `OPERADOR_H3` em H3**, e o preenchimento anual exige no mínimo 3 ativos. (`docs/turnos-e-rotacao.md`, TUR-05; `docs/preenchimento-anual-de-novembro.md`, NOV-07)
 
 Lista completa (uma dúzia, com todos os IDs): `docs/regras.md`, secção 3.
@@ -62,7 +63,7 @@ Lista completa (uma dúzia, com todos os IDs): `docs/regras.md`, secção 3.
   - **Base de Dados:** Tudo implementado | Depende de autorização | Falta implementar
   - **Netlify:** Falta deploy | Tudo implementado | Falta implementar
 - Uma pergunta de sim/não recebe **"Sim"** ou **"Não"** como primeira palavra.
-- Mensagens de commit terminam com `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`; um commit só de documentação pode levar `[skip ci]` na mensagem, para não gastar um deploy da Netlify.
+- Mensagens de commit devem descrever a alteração; não atribuir coautoria a uma pessoa ou ferramenta sem autorização. Um commit só de documentação pode levar `[skip netlify]` para evitar o build do frontend.
 - Uma alteração a uma regra de negócio atualiza o ficheiro `docs/` dono **na mesma alteração** que muda o código — nunca depois, à parte.
 - Uma decisão nova do Gerente entra em `docs/decisoes.md` **e** no ficheiro que a aplica.
 

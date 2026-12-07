@@ -1,6 +1,6 @@
 # Base de dados: referência técnica
 
-**Estado:** levantado a 2026-09-27 diretamente da base de produção (catálogo do Postgres — `pg_class`, `pg_proc`, `pg_policies`, `pg_constraint`, comentários de coluna — não só das migrações); reconfirmado a 2026-09-28 (migrações 0062-0064). É o **inventário**: o que existe e como se liga. **O porquê de cada regra** está no ficheiro da funcionalidade dona (a tabela da secção 8 aponta para lá); este ficheiro não repete essas explicações.
+**Estado:** inventário levantado a 2026-09-27 diretamente da base de produção (catálogo do Postgres — `pg_class`, `pg_proc`, `pg_policies`, `pg_constraint`, comentários de coluna — não só das migrações); reconfirmado a 2026-09-28 (migrações 0062-0064) e atualizado a 2026-12-07 para separar o estado ativo em produção (66 migrações) da migração local pendente `20261207110328`. É o **inventário**: o que existe e como se liga. **O porquê de cada regra** está no ficheiro da funcionalidade dona (a tabela da secção 8 aponta para lá); este ficheiro não repete essas explicações.
 **Ler quando:** criar uma tabela, coluna, função, gatilho ou índice; perceber uma referência entre tabelas; escrever uma migração; investigar o catálogo. Para permissões (RLS) ver `docs/perfis-e-permissoes.md`; para as Edge Functions e os agendamentos, `docs/edge-functions.md`.
 
 ## 1. Como está organizada
@@ -41,6 +41,8 @@ A equipa: contas e perfil. PK `id` (é também o `id` de `auth.users`, com `ON D
 Uma linha = um turno de uma pessoa numa semana (`semana_ref`, sempre sábado). PK `id`; **único** (`semana_ref`, `usuario_id`) — uma pessoa não tem duas linhas na mesma semana. Índices por `semana_ref`, por `usuario_id` e por (`semana_ref`, `turno`). Gatilhos: `trg_escala_semanal_valida_h3`, `_valida_um_h3`, `_valida_limite_h3_mensal`, `_valida_ferias`. Detalhe: `docs/turnos-e-rotacao.md`, `docs/calendario-h3.md`.
 
 ### `ferias`
+
+**Estado da regra de sobreposição (2026-12-07):** em produção continua ativa a função da migração `20261112103431`; férias aprovadas do Gerente ainda bloqueiam pedidos de outros membros. A função atualizada em `20261207110328` permite que os restantes membros sobreponham novos pedidos `FERIAS` às férias aprovadas do Gerente, mas ainda está apenas no repositório local.
 
 Um pedido de férias ou licença. PK `id`. `tipo` (`tipo_ausencia`), `status` (`status_ferias`), `data_inicio`/`data_fim` (`data_fim ≥ data_inicio`), `aprovado_por`, `data_aprovacao`. `eh_operador_h3`: fotografia do perfil no momento do pedido — **o comentário da coluna na base ainda diz "usado pela exclusion constraint"; essa exclusion constraint já não existe** (a regra de não-sobreposição passou a geral em todos os perfis na migração 0044): comentário desatualizado, sem efeito prático (`docs/ferias-e-plantoes.md`, FER-06). Índices por `usuario_id` e por (`data_inicio`, `data_fim`). Gatilhos: `trg_valida_ferias`, `trg_ferias_marca_perfil_h3`. A migração `20261112103431` altera `trg_valida_ferias` para aprovar automaticamente apenas as férias próprias do Gerente titular ativo, permitir a exceção de sobreposição e dispensar-lhe o limite anual; aplicada em produção em 2026-11-12.
 
@@ -173,6 +175,8 @@ Publicadas para atualização automática entre sessões (confirmado a 2026-09-2
 Ver `docs/edge-functions.md`, secção 6 — só dois trabalhos, ambos a 1 de novembro.
 
 ## 11. Migrações
+
+`20261207110328_ferias_aprovadas_gerente_nao_bloqueiam_equipa.sql` é a migração seguinte no repositório local e ainda não foi aplicada em produção. Um push com `[skip netlify]` não altera a base; o procedimento separado está em `docs/operacao.md`, OP-10.
 
 Em produção estão aplicadas 66 migrações, de 2026-07-29 (`0001_schema`) a 2026-11-12 (`20261112103431_gerente_ferias_autonomas`), por ordem (`docs/operacao.md`). `0001` cria a maioria das tabelas principais, mas **duas tabelas (`feriados_portugal`, `plantao_voluntarios`) e a vista `feriados_sem_plantao` nunca foram criadas por nenhuma das primeiras 61 migrações** — existiam em produção desde antes do histórico de migrações (o comentário da migração `0008_confirmacao_substituto_ferias.sql` já registava isso: "plantao_voluntarios existe desde antes desta sessão, tal como feriados_portugal e a view feriados_sem_plantao"), tal como 3 políticas RLS de `escala_semanal` (`escala_diaria_gerente_all`, `escala_diaria_operador_readonly`, `escala_diaria_operador_select` — ver `docs/perfis-e-permissoes.md`, secção 4). A migração `0064` (stress-test de documentação, 2026-09-28) fecha essa lacuna com `CREATE TABLE/POLICY IF NOT EXISTS`/`DROP POLICY IF EXISTS` — não mudou nada em produção (os objetos já existiam), só passou a permitir reconstruir o esquema do zero só a partir das migrações. Datas de criação e o que cada uma decidiu (agrupadas por tema, com a razão): `docs/decisoes.md`. Para o número exato de cada migração referida por uma regra, ver o ficheiro da funcionalidade (cada um cita as migrações relevantes).
 

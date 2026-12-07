@@ -1,12 +1,12 @@
 # Férias, licenças, substitutos e plantões de feriado
 
-**Estado:** levantado do código e da base a 2026-09-26; exceção de dezembro para férias com início em janeiro aplicada em produção a 2026-11-04 (`20261104120335`). A exceção exclusiva do titular Gerente foi aplicada e smoke-testada em produção em 2026-11-12 (`20261112103431`). As regras entre colegas estão em `docs/regras-entre-colegas.md` (IDs `COL-`), aqui só se resumem com a referência.
+**Estado:** levantado do código e da base a 2026-09-26; exceção de dezembro para férias com início em janeiro aplicada em produção a 2026-11-04 (`20261104120335`). A exceção exclusiva do titular Gerente foi aplicada e smoke-testada em produção em 2026-11-12 (`20261112103431`). A exceção para que férias aprovadas do Gerente não bloqueiem novos pedidos `FERIAS` dos outros membros está preparada localmente em `20261207110328`; ainda não foi aplicada em produção. As regras entre colegas estão em `docs/regras-entre-colegas.md` (IDs `COL-`), aqui só se resumem com a referência.
 **Ler quando:** pedir, aprovar, rejeitar ou apagar férias; escolher substitutos; escolher o plantonista de um feriado; mexer no saldo de 22 dias; ler ou explicar o que aparece em "Ausências da equipa" e "Plantão de feriados".
 
 ## 1. Conceitos
 
 - **Férias** (`tipo = FERIAS`): para os perfis sujeitos ao limite, contam para o saldo anual de **22 dias úteis**. **Licença** (`tipo = LICENCA`): ausência aprovada fora desse saldo. **Não há ecrã para registar uma licença**; hoje só por SQL.
-- Exceção: as férias próprias do titular ativo `GERENTE` são aprovadas ao serem registadas, podem coincidir com férias já aprovadas de colegas e não estão sujeitas ao limite anual de 22 dias. Pedidos pendentes, licenças aprovadas e férias próprias sobrepostas continuam a bloquear. Delegados mantêm o fluxo e os limites normais.
+- Exceção: as férias próprias do titular ativo `GERENTE` são aprovadas ao serem registadas, podem coincidir com férias já aprovadas de colegas e não estão sujeitas ao limite anual de 22 dias. Quando a migração `20261207110328` for aplicada, essas férias também deixam de bloquear novos pedidos `FERIAS` dos outros membros ativos (incluindo H3 e delegado). A exceção não abrange novos pedidos de licença, conflitos com pedidos já pendentes, férias de outros colegas nem sobreposição consigo próprio. Delegados mantêm o fluxo e os limites normais.
 - Um pedido nasce **pendente** (`PENDENTE`) e o Gerente ou delegado passa-o a **aprovado** (`APROVADA`) ou **rejeitado** (`REJEITADA`). Só os aprovados contam na escala, no relatório e no headcount.
 - **Substituto**: quem cobre uma ausência aprovada, decidido **por semana civil** (segunda a sexta), pelo Gerente ou delegado.
 - **Plantão de feriado**: a pessoa confirmada para render o H3 num feriado em dia útil, das 07h00 ao fim da cadeia diária.
@@ -23,7 +23,7 @@
 | Situação | Mensagem no ecrã |
 | --- | --- |
 | Sobreposição com outro pedido teu | "Já tens outro pedido teu (pendente ou aprovado) sobreposto a este período — cancela-o primeiro se quiseres ajustar as datas." |
-| Sobreposição com um colega | "Já existem férias pedidas/aprovadas de outro colega neste período." |
+| Sobreposição com um colega | "Já existem férias pedidas/aprovadas de outro colega neste período." A exceção COL-01 para férias aprovadas do Gerente só vigora em produção após aplicar `20261207110328`. |
 | Saldo esgotado (perfis sujeitos ao limite) | "Este pedido ultrapassa o saldo anual de 22 dias úteis de férias." |
 | Já há um pedido pendente | "Já existe um pedido pendente para esta pessoa — tem de ser decidido primeiro." |
 | Fora do ano permitido | "Só é possível pedir férias/licença para o ano corrente; em dezembro, apenas férias com início em janeiro do ano seguinte." |
