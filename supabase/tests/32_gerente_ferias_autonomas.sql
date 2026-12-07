@@ -1,6 +1,10 @@
 begin;
 select plan(18);
 
+-- ATENÇÃO: executar apenas numa base isolada. Este teste apaga temporariamente
+-- férias de todo o ano corrente e o helper desativa temporariamente o Gerente real.
+-- O rollback final evita persistência, mas estes bloqueios temporários podem
+-- interferir com operações concorrentes em produção.
 -- Isola as datas deste teste sem deixar qualquer alteração persistente.
 delete from ferias
 where data_inicio <= tests.dia(12, 31)

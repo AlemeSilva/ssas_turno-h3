@@ -16,7 +16,7 @@ Aplicação de gestão de turnos da equipa DEOS/SAS (Accenture · Banco Montepio
 - **Push não aplica migrações Supabase.** Um push com `[skip netlify]` só versiona uma migração sem publicar o frontend; a alteração da base é um passo manual separado e exige autorização explícita. (`docs/operacao.md`, secções 2 e 4)
 - **Uma alteração à base de dados só está terminada depois de correr contra dados reais** (transação revertida) e provar por consulta que não sobrou resíduo. (`docs/operacao.md`, OP-04/OP-05)
 - **Nunca simular condições em produção**, nem acionar ao vivo uma ação irreversível "só para verificar". (`docs/operacao.md`, OP-07/OP-08)
-- **A sobreposição de férias segue COL-01**: a regra geral não permite coincidências entre colegas ativos; a exceção do Gerente permite férias dos colegas sobre férias aprovadas do titular. A exceção recíproca decidida em 2026-12-07 está em `20261207110328`, mas ainda não foi aplicada em produção — verificar `docs/operacao.md` antes de descrever o comportamento ativo.
+- **A sobreposição de férias segue COL-01**: férias aprovadas do Gerente titular não bloqueiam novos pedidos `FERIAS` dos restantes membros ativos; pedidos pendentes, licenças, férias de outros colegas e sobreposição própria continuam sujeitos às regras normais. Delegados continuam sujeitos ao limite anual.
 - **Uma semana só tem um `OPERADOR_H3` em H3**, e o preenchimento anual exige no mínimo 3 ativos. (`docs/turnos-e-rotacao.md`, TUR-05; `docs/preenchimento-anual-de-novembro.md`, NOV-07)
 
 Lista completa (uma dúzia, com todos os IDs): `docs/regras.md`, secção 3.

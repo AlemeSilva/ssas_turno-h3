@@ -42,7 +42,7 @@ src/
   layout/       — AppShell (menu), AlertBar
   styles/       — theme.css (tokens de marca, secção 3)
 supabase/
-  migrations/   — 0001 a 0064, SQL aplicado à mão (docs/operacao.md, secção 4)
+  migrations/   — histórico SQL da base; aplicação manual, ver docs/base-de-dados.md e docs/operacao.md
   functions/    — as 3 Edge Functions (docs/edge-functions.md)
   tests/        — suite pgTAP, 00 a 30 (docs/testes.md, secção 3)
   config.toml   — só o `project_id` e o `schedule` (não suportado) de `desactivar-saidos`
