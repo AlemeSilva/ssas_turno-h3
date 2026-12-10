@@ -1,6 +1,6 @@
 # Arquitetura técnica: stack, estrutura e sistema de design
 
-**Estado:** stack levantada a 2026-09-28 e sistema visual confirmado/atualizado a 2026-09-29 diretamente de `package.json`, `vite.config.ts`, `components.json`, `src/index.css`, `src/styles/theme.css`, `src/layout/AppShell.tsx`, `tsconfig*.json` e `netlify.toml`. Complementa `docs/base-de-dados.md` (o quê existe na base) e `docs/operacao.md` (como publicar) com o quê é preciso para **montar o projeto do zero**: versões exatas, convenções de código e o sistema de design.
+**Estado:** stack levantada a 2026-09-28 e sistema visual atualizado a 2026-12-10 diretamente de `package.json`, `vite.config.ts`, `components.json`, `src/index.css`, `src/styles/theme.css`, `src/layout/AppShell.tsx`, `tsconfig*.json` e `netlify.toml`. Complementa `docs/base-de-dados.md` (o quê existe na base) e `docs/operacao.md` (como publicar) com o quê é preciso para **montar o projeto do zero**: versões exatas, convenções de código e o sistema de design.
 **Ler quando:** preparar um ambiente novo; escolher uma biblioteca ou upgrade; perceber porque é que o ecrã tem duas paletes (a maior parte clara, um diálogo escuro); antes de pedir a qualquer inteligência (humana ou não) para recriar este projeto sem acesso ao código.
 
 ## 1. Stack (versões exatas de `package.json`)
@@ -82,8 +82,8 @@ Estados operacionais usam pares de texto/fundo legíveis: verde `#176B43`/`#EAF5
 
 ### 3.3 Moldura, marcas e hierarquia
 
-- **Barra lateral** (`src/layout/AppShell.tsx`): largura fixa de 248 px, fundo ameixa em gradiente discreto; separa os menus OPERAÇÃO e GESTÃO. O item ativo usa régua âmbar e fundo translúcido. "Gestão de Turnos" fica como texto no topo, sem símbolo duplicado junto ao título.
-- **Logos no rodapé:** sob "SERVIÇO DE OPERAÇÃO · SAS", os símbolos Accenture e Banco Montepio ficam lado a lado em suportes com relevo/sombra muito suaves. São SVG inline no próprio `AppShell.tsx`, inspirados na imagem de referência; não há ficheiros bitmap nem pedido de imagem remota. Ao alterar a moldura, manter os logos no rodapé e não voltar a acrescentar o símbolo combinado ao lado do nome do produto sem decisão do Gerente.
+- **Barra lateral** (`src/layout/AppShell.tsx`): largura fixa de 176 px, fundo ameixa em gradiente discreto; separa os menus OPERAÇÃO e GESTÃO, cujos títulos permanecem visíveis. Os destinos são ícones com tooltip ao passar o rato e ao receber foco do teclado; o item ativo usa régua âmbar e fundo translúcido. "Gestão de Turnos" fica como texto no topo, sem símbolo duplicado junto ao título.
+- **Logos no rodapé:** sob "SERVIÇO DE OPERAÇÃO · SAS", os símbolos Accenture e Banco Montepio ficam lado a lado em suportes com relevo/sombra muito suaves, dimensionados para a barra lateral mais estreita. São SVG inline no próprio `AppShell.tsx`, inspirados na imagem de referência; não há ficheiros bitmap nem pedido de imagem remota. Ao alterar a moldura, manter os logos no rodapé e não voltar a acrescentar o símbolo combinado ao lado do nome do produto sem decisão do Gerente.
 - **Cabeçalho e faixa de marca:** a barra superior é clara, com assinatura textual "ACCENTURE × BANCO MONTEPIO" e uma faixa superior muito fina que transita de âmbar para roxo, passando por um tom intermédio suave.
 - **Área de trabalho:** cinzento-claro com gradientes radiais âmbar/roxo de baixa opacidade. Não usar a fotografia da parede da referência como fundo. Cartões brancos, sombras curtas e bordas neutras preservam leitura e densidade.
 - **Cabeçalhos de página:** rótulo contextual em versais pequenas, título principal e descrição curta; uma régua vertical âmbar estabelece a hierarquia sem competir com o conteúdo. A página Início pode usar o masthead ameixa como exceção de maior presença de marca.
