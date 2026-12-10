@@ -8,6 +8,7 @@ export const LIMITE_FERIAS_ANUAL = 22
 interface ResumoUsuario {
   feriasAprovadasDias: number
   feriasPendentesDias: number
+  feriasAprovadasPeriodos: Pick<Ferias, 'id' | 'data_inicio' | 'data_fim'>[]
   emFeriasHoje: boolean
   turnoAtual: TurnoTipo | null
   turnoProximaSemana: TurnoTipo | null
@@ -26,6 +27,7 @@ function linhaDoDia(diaISO: string, escalas: EscalaSemanal[]): EscalaSemanal | u
 export function useResumoUsuario(usuarioId: string | undefined): ResumoUsuario {
   const [feriasAprovadasDias, setFeriasAprovadasDias] = useState(0)
   const [feriasPendentesDias, setFeriasPendentesDias] = useState(0)
+  const [feriasAprovadasPeriodos, setFeriasAprovadasPeriodos] = useState<Pick<Ferias, 'id' | 'data_inicio' | 'data_fim'>[]>([])
   const [emFeriasHoje, setEmFeriasHoje] = useState(false)
   const [turnoAtual, setTurnoAtual] = useState<TurnoTipo | null>(null)
   const [turnoProximaSemana, setTurnoProximaSemana] = useState<TurnoTipo | null>(null)
@@ -82,9 +84,9 @@ export function useResumoUsuario(usuarioId: string | undefined): ResumoUsuario {
       const ferias = (dadosFerias as Ferias[]) ?? []
       const escalas = (dadosEscala as EscalaSemanal[]) ?? []
 
-      setFeriasAprovadasDias(
-        ferias.filter((f) => f.status === 'APROVADA').reduce((soma, f) => soma + diasUteis(f.data_inicio, f.data_fim), 0)
-      )
+      const aprovadas = ferias.filter((f) => f.status === 'APROVADA')
+      setFeriasAprovadasDias(aprovadas.reduce((soma, f) => soma + diasUteis(f.data_inicio, f.data_fim), 0))
+      setFeriasAprovadasPeriodos(aprovadas.map(({ id, data_inicio, data_fim }) => ({ id, data_inicio, data_fim })))
       setFeriasPendentesDias(
         ferias.filter((f) => f.status === 'PENDENTE').reduce((soma, f) => soma + diasUteis(f.data_inicio, f.data_fim), 0)
       )
@@ -109,5 +111,5 @@ export function useResumoUsuario(usuarioId: string | undefined): ResumoUsuario {
     }
   }, [usuarioId])
 
-  return { feriasAprovadasDias, feriasPendentesDias, emFeriasHoje, turnoAtual, turnoProximaSemana, aCarregar }
+  return { feriasAprovadasDias, feriasPendentesDias, feriasAprovadasPeriodos, emFeriasHoje, turnoAtual, turnoProximaSemana, aCarregar }
 }

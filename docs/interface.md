@@ -1,6 +1,6 @@
 # Interface: entrada, estrutura do ecrã e convenções
 
-**Estado:** atualizado a 2026-09-29 após a identidade visual aprovada e publicada em 2026-09-28. Este ficheiro descreve o que é **comum** a todos os ecrãs (entrada, moldura, menu, convenções visuais). O conteúdo funcional de cada página está no ficheiro da sua funcionalidade (tabela da secção 3).
+**Estado:** atualizado a 2026-12-10 após a redução da barra lateral e a composição comum da página Início. Este ficheiro descreve o que é **comum** a todos os ecrãs (entrada, moldura, menu, convenções visuais). O conteúdo funcional de cada página está no ficheiro da sua funcionalidade (tabela da secção 3).
 **Ler quando:** mexer no menu, na entrada, na barra de topo, nos balões ou nas confirmações; criar uma página nova; perceber por que um botão aparece ou não a um perfil; decidir como um ecrã novo deve comportar-se.
 
 ## 1. O que é a aplicação, do ponto de vista de quem a usa
@@ -19,7 +19,7 @@ Uma aplicação web chamada **"Gestão de Turnos"** (Accenture · Banco Montepio
 
 Todas as páginas autenticadas partilham a moldura `AppShell`, organizada em duas zonas:
 
-1. **Barra lateral fixa** (248 px): o nome "Gestão de Turnos" e a identificação "Accenture · Banco Montepio" no topo, sem símbolo de marca nessa área; os menus **OPERAÇÃO** e, para Gerente/delegado, **GESTÃO**; no rodapé, "SERVIÇO DE OPERAÇÃO · SAS" e os dois símbolos de marca lado a lado. O símbolo Montepio fica num quadrado âmbar e a assinatura Accenture numa placa clara. Ambos são SVG inline no próprio `AppShell`, inspirados na imagem de referência; não são ficheiros de imagem descarregados nem fundos fotográficos. As placas têm relevo e sombra discretos. A entrada de menu ativa usa uma barra lateral âmbar e uma superfície ameixa translúcida.
+1. **Barra lateral fixa** (176 px): o nome "Gestão de Turnos" e a identificação "Accenture · Banco Montepio" no topo, sem símbolo de marca nessa área; os menus **OPERAÇÃO** e, para Gerente/delegado, **GESTÃO** mantêm os títulos visíveis e mostram os itens por ícones. O nome de cada item aparece num balão ao passar o rato e ao receber foco do teclado; cada ícone mantém nome acessível. No rodapé, "SERVIÇO DE OPERAÇÃO · SAS" e os dois símbolos de marca lado a lado, dimensionados para caber na barra mais estreita. O símbolo Montepio fica num quadrado âmbar e a assinatura Accenture numa placa clara. Ambos são SVG inline no próprio `AppShell`, inspirados na imagem de referência; não são ficheiros de imagem descarregados nem fundos fotográficos. As placas têm relevo e sombra discretos. O item ativo usa uma barra lateral âmbar e uma superfície ameixa translúcida.
 2. **Cabeçalho superior claro:** faixa fina com transição âmbar-roxo; a identificação textual "ACCENTURE × BANCO MONTEPIO" e "Serviço de Operação"; nome/perfil da sessão; **Alterar Senha** (`docs/utilizadores-e-saidas.md`, USR-13) e **Sair**.
 3. **Barra de alertas** (`docs/alarmes.md`), logo abaixo do cabeçalho: "Próximo alerta" e etiquetas de aviso; reavalia-se de 30 em 30 segundos.
 4. **Área de trabalho** com fundo cinzento-claro, gradientes de luz muito subtis e deslocação própria. Os cartões e tabelas usam superfícies neutras e bordas leves. Os cabeçalhos internos das páginas têm uma regra vertical âmbar, um rótulo de secção e título de alta hierarquia; o conteúdo de cada página está descrito no documento funcional correspondente.
@@ -39,7 +39,7 @@ Os logos do rodapé são a única presença gráfica explícita das duas marcas 
 | **Headcount** | `/headcount` | Gerente e delegado | `docs/headcount.md` |
 
 - **INT-02** Os cinco últimos separadores **não aparecem** a quem não é Gerente nem delegado. Se essa pessoa escrever o endereço à mão, a página mostra "Esta área é reservada ao Gerente." e não carrega dados. Mesmo assim, **a proteção real está na base de dados** (`docs/perfis-e-permissoes.md`, PER-01).
-- O separador ativo fica destacado por uma barra âmbar e um fundo ameixa translúcido. Um delegado passa a ver os cinco separadores quando o ecrã relê o seu perfil (ao recarregar a página ou quando a sessão se renova).
+- O item ativo fica destacado por uma barra âmbar e um fundo ameixa translúcido. Um delegado passa a ver os cinco itens de **GESTÃO** quando o ecrã relê o seu perfil (ao recarregar a página ou quando a sessão se renova). Os ícones recebem foco por teclado e mostram o mesmo balão que aparece ao passar o rato.
 
 ## 4. Convenções que todos os ecrãs seguem
 

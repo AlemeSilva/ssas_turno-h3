@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, CalendarDays, ClipboardCheck, FileText, ListChecks, UsersRound } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { useUsuarios } from '@/data/useUsuarios'
 import { useResumoUsuario, LIMITE_FERIAS_ANUAL } from '@/data/useResumoUsuario'
@@ -17,7 +19,7 @@ import {
 import type { TurnoTipo, Usuario } from '@/types/database'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -28,6 +30,13 @@ function valorTurnoDoDia(turno: TurnoTipo | null, diaISO: string): { valor: stri
   if (ehFimDeSemana(diaISO) && turno !== 'H3') return { valor: 'Fim de semana' }
   return { valor: turno, detalhe: HORARIO_TURNO[turno] }
 }
+
+const ATALHOS_GERENTE = [
+  { to: '/escala', titulo: 'Escala do mês', detalhe: 'Turnos e férias', Icone: CalendarDays, fundo: 'bg-brand-purple-soft', cor: 'text-brand-purple-strong' },
+  { to: '/plano', titulo: 'Plano de fim de semana', detalhe: 'Preparação do serviço', Icone: ClipboardCheck, fundo: 'bg-brand-amber-soft', cor: 'text-brand-amber-strong' },
+  { to: '/checklist', titulo: 'Checklist ativo', detalhe: 'Execução das tarefas', Icone: ListChecks, fundo: 'bg-zinc-100', cor: 'text-brand-plum-raised' },
+  { to: '/relatorios', titulo: 'Relatórios semanais', detalhe: 'Síntese operacional', Icone: FileText, fundo: 'bg-brand-purple-soft', cor: 'text-brand-purple-strong' },
+]
 
 interface LinhaEquipe {
   id: string
@@ -51,14 +60,14 @@ function ListaEquipe({
   destacarNaoZero,
   onClicarPessoa,
 }: {
-  titulo: string
+  titulo?: string
   dados: LinhaEquipe[]
   destacarNaoZero?: boolean
   onClicarPessoa: (id: string, nome: string) => void
 }) {
   return (
     <div className="flex h-full flex-col gap-2.5">
-      <div className="text-xs font-bold tracking-wide text-zinc-400 uppercase">{titulo}</div>
+      {titulo && <div className="text-xs font-bold tracking-wide text-zinc-500 uppercase">{titulo}</div>}
       <div className="flex flex-col gap-0.5">
         {dados.length === 0 ? (
           <p className="text-sm text-zinc-400">Sem equipa ativa.</p>
@@ -94,7 +103,7 @@ export function InicioPage() {
   const ehGerenteTitular = usuario?.perfil === 'GERENTE'
   const { usuarios, aCarregar: aCarregarUsuarios } = useUsuarios()
   const resumo = useResumoUsuario(usuario?.id)
-  const gerente = useResumoGerente(ehGerenteOuDelegado)
+  const gerente = useResumoGerente(true, ehGerenteOuDelegado)
   // Chave composta "feriasId:semanaInicio" — cada semana de cada
   // ausência decide-se de forma independente.
   const [aConfirmar, setAConfirmar] = useState<string | null>(null)
@@ -122,6 +131,7 @@ export function InicioPage() {
 
   const turnoHoje = valorTurnoDoDia(resumo.turnoAtual, hojeISO)
   const turnoProxima = valorTurnoDoDia(resumo.turnoProximaSemana, proximaSexta)
+  const atalhosVisiveis = ehGerenteOuDelegado ? ATALHOS_GERENTE : ATALHOS_GERENTE.filter((atalho) => atalho.to !== '/relatorios')
 
   // Ao fim de semana o H3 já cobre o dia inteiro sozinho, como num fim
   // de semana comum — não há plantão a confirmar, por isso a lista só
@@ -356,141 +366,298 @@ export function InicioPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="dashboard-kpi dashboard-kpi--amber">
-          <CardContent className="pt-6">
-            {ehGerenteOuDelegado ? (
-              <ListaEquipe
-                titulo="Férias aprovadas (equipa)"
-                dados={listaEquipePorDias(gerente.feriasAprovadasPorPessoa, usuarios)}
-                onClicarPessoa={(id, nome) => abrirDetalhePessoa(id, nome, 'APROVADA')}
-              />
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                <div className="text-xs font-bold tracking-wide text-zinc-400 uppercase">Férias</div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-bold text-zinc-900">{totalFerias}</span>
-                  <span className="text-base text-zinc-500">de {LIMITE_FERIAS_ANUAL} dias</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                  <div
-                    className={cn('h-full rounded-full', corBarraFerias)}
-                    style={{ width: `${Math.min(100, (totalFerias / LIMITE_FERIAS_ANUAL) * 100)}%` }}
-                  />
-                </div>
-                <div className="text-sm text-zinc-500">
-                  {resumo.feriasAprovadasDias} aprovados · {resumo.feriasPendentesDias} por aprovar
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <nav aria-label="Atalhos de gestão" className={cn('grid gap-3', ehGerenteOuDelegado ? 'grid-cols-4' : 'grid-cols-3')}>
+        {atalhosVisiveis.map(({ to, titulo, detalhe, Icone, fundo, cor }) => (
+          <Link
+            key={to}
+            to={to}
+            className="group flex min-h-[82px] items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-[var(--shadow-card)] transition duration-150 hover:-translate-y-0.5 hover:border-brand-purple-strong/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple-strong focus-visible:ring-offset-2"
+          >
+            <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', fundo, cor)}>
+              <Icone aria-hidden="true" className="size-5" strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold leading-tight text-zinc-900">{titulo}</span>
+              <span className="mt-1 block text-xs text-zinc-500">{detalhe}</span>
+            </span>
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-brand-purple-strong" />
+          </Link>
+        ))}
+      </nav>
 
-        <Card className="dashboard-kpi dashboard-kpi--purple">
-          <CardContent className="pt-6">
-            {ehGerenteOuDelegado ? (
-              <ListaEquipe
-                titulo="Férias por aprovar (equipa)"
-                dados={listaEquipePorDias(gerente.feriasPendentesPorPessoa, usuarios)}
-                destacarNaoZero
-                onClicarPessoa={(id, nome) => abrirDetalhePessoa(id, nome, 'PENDENTE')}
-              />
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                <div className="text-xs font-bold tracking-wide text-zinc-400 uppercase">Turno atual</div>
-                <div className={cn('font-bold text-zinc-900', resumo.emFeriasHoje ? 'text-3xl' : 'text-4xl')}>
-                  {resumo.emFeriasHoje ? 'Férias' : turnoHoje.valor}
-                </div>
-                {!resumo.emFeriasHoje && turnoHoje.detalhe && <div className="text-sm text-zinc-500">{turnoHoje.detalhe}</div>}
-                <div className="text-xs text-zinc-400">{formatarDataPT(hojeISO)}</div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="dashboard-kpi dashboard-kpi--plum">
-          <CardContent className="flex flex-col gap-2.5 pt-6">
-            <div className="text-xs font-bold tracking-wide text-zinc-400 uppercase">Próxima semana</div>
-            <div className="text-4xl font-bold text-zinc-900">{turnoProxima.valor}</div>
-            {turnoProxima.detalhe && <div className="text-sm text-zinc-500">{turnoProxima.detalhe}</div>}
-            <div className="text-xs text-zinc-400">
-              {formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}
+      {ehGerenteOuDelegado ? (
+        <div className="flex flex-col gap-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="dashboard-section-title text-lg font-semibold text-zinc-900">Visão operacional</h2>
+              <p className="mt-1 text-sm text-zinc-500">Cobertura, ausências e decisões da equipa.</p>
             </div>
-            {ehGerenteOuDelegado && (
-              <>
-                <div aria-hidden="true" className="my-1 h-px bg-gradient-to-r from-transparent via-zinc-200 to-transparent" />
-                <div className="flex flex-col gap-1">
-                  <div className="text-3xl font-bold text-zinc-900">H3</div>
-                  <div className="text-base font-semibold text-zinc-800">{nomeH3ProximaSemana}</div>
-                  <div className="text-sm text-zinc-500">{HORARIO_TURNO.H3}</div>
-                  <div className="text-xs text-zinc-400">
-                    {formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}
+            <span className="pb-0.5 text-xs text-zinc-500">Dados atualizados em tempo real</span>
+          </div>
+
+          <div className="grid grid-cols-12 items-stretch gap-5">
+            <Card className="dashboard-kpi dashboard-kpi--plum col-span-7 border-zinc-200/80 shadow-[var(--shadow-card)]">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-purple-soft text-brand-purple-strong">
+                  <CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <CardTitle className="text-base font-semibold">Próxima semana</CardTitle>
+                  <CardDescription>{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</CardDescription>
+                </div>
+                <span className="rounded-full border border-brand-purple-strong/15 bg-brand-purple-soft px-2.5 py-1 text-[11px] font-semibold tracking-wide text-brand-purple-strong">
+                  COBERTURA
+                </span>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-4 pt-4">
+                <div className="flex min-h-[142px] flex-col justify-center rounded-lg border border-zinc-200/70 bg-zinc-50/80 px-5 py-4">
+                  <div className="text-[11px] font-semibold tracking-[0.14em] text-zinc-500 uppercase">O teu turno</div>
+                  <div className="mt-2 text-3xl font-bold tracking-tight text-zinc-900">{turnoProxima.valor}</div>
+                  {turnoProxima.detalhe && <div className="mt-1 text-sm font-medium text-zinc-600">{turnoProxima.detalhe}</div>}
+                  <div className="mt-2 text-xs text-zinc-500">{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
+                </div>
+                <div className="relative flex min-h-[142px] items-center rounded-lg border border-brand-purple-strong/15 bg-gradient-to-br from-white via-brand-purple-soft/70 to-brand-amber-soft/60 px-5 py-4">
+                  <span aria-hidden="true" className="absolute inset-y-4 left-0 w-1 rounded-r-full bg-gradient-to-b from-brand-amber via-[#bd72a5] to-brand-purple-strong" />
+                  <div className="min-w-0 pl-1">
+                    <div className="text-[11px] font-semibold tracking-[0.14em] text-brand-purple-strong uppercase">Execução do turno</div>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="text-2xl font-bold tracking-tight text-brand-plum">H3</span>
+                      <span className="text-xs font-medium text-zinc-500">Turno operacional</span>
+                    </div>
+                    <div aria-live="polite" className="mt-1 truncate text-lg font-semibold text-zinc-900">{nomeH3ProximaSemana}</div>
+                    <div className="mt-1 text-sm font-medium text-zinc-600">{HORARIO_TURNO.H3}</div>
+                    <div className="mt-1 text-xs text-zinc-500">{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
                   </div>
                 </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              </CardContent>
+            </Card>
 
-      {ehGerenteOuDelegado && (
-        <div>
-          <h2 className="dashboard-section-title mb-4 text-lg font-semibold text-zinc-900">Visão do Gerente</h2>
-          <div className="grid grid-cols-2 items-start gap-5">
-            <Card>
-              <CardHeader>
-                <CardTitle>Plantão de feriados</CardTitle>
+            <Card className="dashboard-panel dashboard-panel--amber col-span-5">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-amber-soft text-brand-amber-strong">
+                  <UsersRound aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-semibold">Férias por aprovar</CardTitle>
+                  <CardDescription>Pedidos pendentes da equipa ativa</CardDescription>
+                </div>
               </CardHeader>
-              <CardContent>
-                {feriadosFuturos.length === 0 ? (
-                  <p className="text-sm text-zinc-400">Sem feriados a partir de hoje este ano.</p>
+              <CardContent className="pt-4">
+                <ListaEquipe
+                  titulo="Por colaborador"
+                  dados={listaEquipePorDias(gerente.feriasPendentesPorPessoa, usuarios)}
+                  destacarNaoZero
+                  onClicarPessoa={(id, nome) => abrirDetalhePessoa(id, nome, 'PENDENTE')}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-12 items-start gap-5">
+            <Card className="dashboard-panel col-span-7">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-brand-plum-raised">
+                  <CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-semibold">Ausências da equipa</CardTitle>
+                  <CardDescription>Elementos ativos · períodos aprovados</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-5 pt-4">
+                <section aria-labelledby="ausencias-hoje-titulo">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 id="ausencias-hoje-titulo" className="text-xs font-bold tracking-wide text-zinc-600 uppercase">Hoje</h3>
+                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600">{ausenciasHojeEquipaAtiva.length}</span>
+                  </div>
+                  {ausenciasHojeEquipaAtiva.length === 0 ? (
+                    <p className="rounded-lg bg-zinc-50 px-3 py-3 text-sm text-zinc-500">Ninguém ausente hoje.</p>
+                  ) : (
+                    <ul>{ausenciasHojeEquipaAtiva.map((f) => <LinhaAusencia key={f.id} f={f} />)}</ul>
+                  )}
+                </section>
+                <section aria-labelledby="ausencias-proxima-titulo" className="border-l border-zinc-100 pl-5">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 id="ausencias-proxima-titulo" className="text-xs font-bold tracking-wide text-zinc-600 uppercase">Próxima semana</h3>
+                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600">{ausenciasProximaSemanaEquipaAtiva.length}</span>
+                  </div>
+                  <div className="mb-2 text-xs text-zinc-500">{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
+                  {ausenciasProximaSemanaEquipaAtiva.length === 0 ? (
+                    <p className="rounded-lg bg-zinc-50 px-3 py-3 text-sm text-zinc-500">Ninguém ausente na próxima semana.</p>
+                  ) : (
+                    <ul>{ausenciasProximaSemanaEquipaAtiva.map((f) => <LinhaAusencia key={f.id} f={f} />)}</ul>
+                  )}
+                </section>
+              </CardContent>
+            </Card>
+
+            <Card className="dashboard-panel dashboard-panel--purple col-span-5">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-purple-soft text-brand-purple-strong">
+                  <UsersRound aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                </span>
+                <div>
+                  <CardTitle className="text-base font-semibold">Férias aprovadas</CardTitle>
+                  <CardDescription>Distribuição anual da equipa ativa</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <ListaEquipe
+                  titulo="Dias úteis por colaborador"
+                  dados={listaEquipePorDias(gerente.feriasAprovadasPorPessoa, usuarios)}
+                  onClicarPessoa={(id, nome) => abrirDetalhePessoa(id, nome, 'APROVADA')}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="dashboard-section-title text-lg font-semibold text-zinc-900">Visão operacional</h2>
+              <p className="mt-1 text-sm text-zinc-500">O teu turno, as tuas férias e o estado geral da equipa.</p>
+            </div>
+            <span className="pb-0.5 text-xs text-zinc-500">Dados atualizados em tempo real</span>
+          </div>
+
+          <div className="grid grid-cols-12 items-stretch gap-5">
+            <Card className="dashboard-kpi dashboard-kpi--plum col-span-7 border-zinc-200/80 shadow-[var(--shadow-card)]">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-purple-soft text-brand-purple-strong">
+                  <CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <CardTitle className="text-base font-semibold">Próxima semana</CardTitle>
+                  <CardDescription>{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</CardDescription>
+                </div>
+                <span className="rounded-full border border-brand-purple-strong/15 bg-brand-purple-soft px-2.5 py-1 text-[11px] font-semibold tracking-wide text-brand-purple-strong">COBERTURA</span>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-4 pt-4">
+                <div className="flex min-h-[142px] flex-col justify-center rounded-lg border border-zinc-200/70 bg-zinc-50/80 px-5 py-4">
+                  <div className="text-[11px] font-semibold tracking-[0.14em] text-zinc-500 uppercase">O teu turno</div>
+                  <div className="mt-2 text-3xl font-bold tracking-tight text-zinc-900">{turnoProxima.valor}</div>
+                  {turnoProxima.detalhe && <div className="mt-1 text-sm font-medium text-zinc-600">{turnoProxima.detalhe}</div>}
+                  <div className="mt-2 text-xs text-zinc-500">{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
+                </div>
+                <div className="relative flex min-h-[142px] items-center rounded-lg border border-brand-purple-strong/15 bg-gradient-to-br from-white via-brand-purple-soft/70 to-brand-amber-soft/60 px-5 py-4">
+                  <span aria-hidden="true" className="absolute inset-y-4 left-0 w-1 rounded-r-full bg-gradient-to-b from-brand-amber via-[#bd72a5] to-brand-purple-strong" />
+                  <div className="min-w-0 pl-1">
+                    <div className="text-[11px] font-semibold tracking-[0.14em] text-brand-purple-strong uppercase">Execução do turno</div>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="text-2xl font-bold tracking-tight text-brand-plum">H3</span>
+                      <span className="text-xs font-medium text-zinc-500">Turno operacional</span>
+                    </div>
+                    <div aria-live="polite" className="mt-1 truncate text-lg font-semibold text-zinc-900">{nomeH3ProximaSemana}</div>
+                    <div className="mt-1 text-sm font-medium text-zinc-600">{HORARIO_TURNO.H3}</div>
+                    <div className="mt-1 text-xs text-zinc-500">{formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="col-span-5 grid grid-cols-2 gap-4">
+              <Card className="dashboard-kpi dashboard-kpi--purple">
+                <CardContent className="pt-5">
+                  <div className="flex flex-col gap-2">
+                    <div className="text-xs font-bold tracking-wide text-zinc-500 uppercase">Turno atual</div>
+                    <div className={cn('font-bold text-zinc-900', resumo.emFeriasHoje ? 'text-2xl' : 'text-3xl')}>
+                      {resumo.emFeriasHoje ? 'Férias' : turnoHoje.valor}
+                    </div>
+                    {!resumo.emFeriasHoje && turnoHoje.detalhe && <div className="text-xs text-zinc-500">{turnoHoje.detalhe}</div>}
+                    <div className="text-xs text-zinc-500">{formatarDataPT(hojeISO)}</div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="dashboard-kpi dashboard-kpi--amber">
+                <CardContent className="pt-5">
+                  <div className="flex flex-col gap-2">
+                    <div className="text-xs font-bold tracking-wide text-zinc-500 uppercase">As tuas férias · {hoje.getFullYear()}</div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold text-zinc-900">{totalFerias}</span>
+                      <span className="text-xs text-zinc-500">de {LIMITE_FERIAS_ANUAL} dias</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                      <div className={cn('h-full rounded-full', corBarraFerias)} style={{ width: `${Math.min(100, (totalFerias / LIMITE_FERIAS_ANUAL) * 100)}%` }} />
+                    </div>
+                    <div className="text-xs leading-relaxed text-zinc-600">{resumo.feriasAprovadasDias} aprovados<br />{resumo.feriasPendentesDias} por aprovar</div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 items-start gap-5">
+            <Card className="dashboard-panel col-span-7">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-brand-plum-raised"><CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} /></span>
+                <div>
+                  <CardTitle className="text-base font-semibold">Ausências da equipa</CardTitle>
+                  <CardDescription>Contagem agregada · sem identificação individual</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-5 pt-4">
+                <div className="rounded-lg bg-zinc-50 px-4 py-3">
+                  <div className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">Hoje</div>
+                  <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{new Set(ausenciasHojeEquipaAtiva.map((f) => f.usuario_id)).size}</div>
+                  <div className="text-sm text-zinc-500">pessoas ausentes</div>
+                </div>
+                <div className="rounded-lg bg-zinc-50 px-4 py-3">
+                  <div className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">Próxima semana</div>
+                  <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{new Set(ausenciasProximaSemanaEquipaAtiva.map((f) => f.usuario_id)).size}</div>
+                  <div className="text-sm text-zinc-500">pessoas ausentes · {formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)}</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="dashboard-panel dashboard-panel--purple col-span-5">
+              <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-purple-soft text-brand-purple-strong"><CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} /></span>
+                <div>
+                  <CardTitle className="text-base font-semibold">Férias aprovadas · tuas</CardTitle>
+                  <CardDescription>{resumo.feriasAprovadasDias} dias úteis no ano corrente</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-3">
+                {resumo.feriasAprovadasPeriodos.length === 0 ? (
+                  <p className="rounded-lg bg-zinc-50 px-3 py-3 text-sm text-zinc-500">Ainda não tens férias aprovadas este ano.</p>
                 ) : (
-                  <ul>
-                    {feriadosFuturos.map((f) => (
-                      <LinhaFeriado key={f.data} f={f} />
+                  <ul className="max-h-52 divide-y divide-zinc-100 overflow-auto pr-1">
+                    {[...resumo.feriasAprovadasPeriodos].sort((a, b) => a.data_inicio.localeCompare(b.data_inicio)).map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="text-zinc-700">{formatarDataPT(p.data_inicio)}{p.data_inicio !== p.data_fim && <> a {formatarDataPT(p.data_fim)}</>}</span>
+                        <span className="shrink-0 font-medium tabular-nums text-zinc-500">{diasUteis(p.data_inicio, p.data_fim)} dias</span>
+                      </li>
                     ))}
                   </ul>
                 )}
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Ausências da equipa</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div>
-                  <div className="mb-1 text-xs font-bold tracking-wide text-zinc-400 uppercase">Hoje</div>
-                  {ausenciasHojeEquipaAtiva.length === 0 ? (
-                    <p className="text-sm text-zinc-400">Ninguém ausente hoje.</p>
-                  ) : (
-                    <ul>
-                      {ausenciasHojeEquipaAtiva.map((f) => (
-                        <LinhaAusencia key={f.id} f={f} />
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div>
-                  <div className="mb-1 text-xs font-bold tracking-wide text-zinc-400 uppercase">
-                    Próxima semana ({formatarDataPT(proximaSexta)} a {formatarDataPT(proximaQuinta)})
-                  </div>
-                  {ausenciasProximaSemanaEquipaAtiva.length === 0 ? (
-                    <p className="text-sm text-zinc-400">Ninguém ausente.</p>
-                  ) : (
-                    <ul>
-                      {ausenciasProximaSemanaEquipaAtiva.map((f) => (
-                        <LinhaAusencia key={f.id} f={f} />
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       )}
+
+      <Card className="dashboard-panel">
+        <CardHeader className="flex grid-cols-none grid-rows-none flex-row items-center gap-3 border-b border-zinc-100 pb-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-amber-soft text-brand-amber-strong">
+            <CalendarDays aria-hidden="true" className="size-5" strokeWidth={1.8} />
+          </span>
+          <div>
+            <CardTitle className="text-base font-semibold">Plantão de feriados</CardTitle>
+            <CardDescription>{ehGerenteOuDelegado ? 'Confirmação da cobertura nos próximos feriados úteis' : 'Informação sobre os próximos feriados úteis e cobertura'}</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-3">
+          {feriadosFuturos.length === 0 ? (
+            <p className="rounded-lg bg-zinc-50 px-3 py-3 text-sm text-zinc-500">Sem feriados a partir de hoje este ano.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-x-6">
+              {feriadosFuturos.map((f) => <LinhaFeriado key={f.data} f={f} />)}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       {detalhePessoa && (
         <Dialog open onOpenChange={(aberto) => !aberto && setDetalhePessoa(null)}>

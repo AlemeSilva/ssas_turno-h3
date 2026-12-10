@@ -136,6 +136,14 @@ body {
 .dashboard-kpi--purple { --kpi-accent: var(--brand-purple-strong); }
 .dashboard-kpi--plum { --kpi-accent: var(--brand-plum-raised); }
 
+.dashboard-panel {
+  border-top: 2px solid var(--panel-accent, var(--border-subtle));
+  box-shadow: var(--shadow-card);
+}
+
+.dashboard-panel--amber { --panel-accent: var(--brand-amber); }
+.dashboard-panel--purple { --panel-accent: var(--brand-purple-strong); }
+
 .dashboard-section-title {
   border-left: 3px solid var(--brand-amber);
   padding-left: 0.7rem;
@@ -196,7 +204,7 @@ body {
   flex: none;
   align-items: center;
   justify-content: center;
-  height: 42px;
+  height: 34px;
   border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 7px;
   box-shadow:
@@ -207,12 +215,12 @@ body {
 }
 
 .sidebar-logo-plate--montepio {
-  width: 42px;
+  width: 34px;
   border-color: #f7c35f;
   background: linear-gradient(145deg, #f8b52b 0%, var(--montepio-orange) 60%, #db9411 100%);
 }
 
 .sidebar-logo-plate--accenture {
-  width: 126px;
+  width: 92px;
   background: linear-gradient(145deg, #fff 0%, #f7f2fa 100%);
 }

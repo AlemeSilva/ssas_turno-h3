@@ -1,80 +1,91 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { BarChart3, CalendarDays, ClipboardCheck, FileText, History, House, ListChecks, Settings, Users, type LucideIcon } from 'lucide-react'
 import { AlertBar } from './AlertBar'
 import { AlterarSenhaDialog } from './AlterarSenhaDialog'
 import { useAuth } from '@/auth/AuthContext'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const ABAS = [
-  { to: '/inicio', label: 'Início' },
-  { to: '/plano', label: 'Plano de Fim de Semana' },
-  { to: '/checklist', label: 'Checklist Ativo' },
-  { to: '/escala', label: 'Escala do Mês' },
+  { to: '/inicio', label: 'Início', Icone: House },
+  { to: '/plano', label: 'Plano de Fim de Semana', Icone: ClipboardCheck },
+  { to: '/checklist', label: 'Checklist Ativo', Icone: ListChecks },
+  { to: '/escala', label: 'Escala do Mês', Icone: CalendarDays },
 ]
 
 const ABAS_GERENTE = [
-  { to: '/relatorios', label: 'Relatórios' },
-  { to: '/historico', label: 'Histórico' },
-  { to: '/definicoes', label: 'Definições' },
-  { to: '/utilizadores', label: 'Utilizadores' },
-  { to: '/headcount', label: 'Headcount' },
+  { to: '/relatorios', label: 'Relatórios', Icone: FileText },
+  { to: '/historico', label: 'Histórico', Icone: History },
+  { to: '/definicoes', label: 'Definições', Icone: Settings },
+  { to: '/utilizadores', label: 'Utilizadores', Icone: Users },
+  { to: '/headcount', label: 'Headcount', Icone: BarChart3 },
 ]
+
+type AbaMenu = { to: string; label: string; Icone: LucideIcon }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { usuario, ehGerenteOuDelegado, signOut } = useAuth()
 
-  function itemMenu(aba: (typeof ABAS)[number]) {
+  function itemMenu(aba: AbaMenu) {
+    const Icone = aba.Icone
     return (
-      <NavLink
-        key={aba.to}
-        to={aba.to}
-        className={({ isActive }) =>
-          cn(
-            'group flex min-h-10 items-center rounded-r-md border-l-[3px] px-3.5 py-2.5 text-sm font-medium no-underline transition-colors',
-            isActive
-              ? 'border-brand-amber bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
-              : 'border-transparent text-white/75 hover:border-white/25 hover:bg-white/[0.06] hover:text-white'
-          )
-        }
-      >
-        {aba.label}
-      </NavLink>
+      <Tooltip key={aba.to}>
+        <TooltipTrigger asChild>
+          <NavLink
+            to={aba.to}
+            aria-label={aba.label}
+            title={aba.label}
+            className={({ isActive }) =>
+              cn(
+                'group flex min-h-11 w-full items-center justify-center rounded-md border-l-[3px] px-0 py-2.5 no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-amber focus-visible:ring-inset',
+                isActive
+                  ? 'border-brand-amber bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                  : 'border-transparent text-white/75 hover:border-white/25 hover:bg-white/[0.06] hover:text-white'
+              )
+            }
+          >
+            <Icone aria-hidden="true" className="size-[19px]" strokeWidth={1.8} />
+          </NavLink>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={8}>{aba.label}</TooltipContent>
+      </Tooltip>
     )
   }
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="app-sidebar sticky top-0 flex h-screen w-[248px] shrink-0 flex-col text-white">
+      <aside className="app-sidebar sticky top-0 flex h-screen w-[176px] shrink-0 flex-col text-white">
         <div className="brand-ribbon h-1 shrink-0" />
-        <div className="flex items-center gap-3 px-5 py-6">
+        <div className="flex items-center gap-3 px-4 py-6">
           <div className="min-w-0">
             <div className="text-[15px] font-semibold leading-tight tracking-[-0.02em]">Gestão de Turnos</div>
             <div className="mt-1 text-[11px] leading-tight text-white/65">Accenture · Banco Montepio</div>
           </div>
         </div>
 
-        <div className="mx-5 mb-3 border-t border-white/15" />
-        <div className="px-5 pb-2 text-[10px] font-semibold tracking-[0.16em] text-white/45">OPERAÇÃO</div>
-        <nav aria-label="Navegação principal" className="flex flex-col gap-1 pr-3">
+        <div className="mx-4 mb-3 border-t border-white/15" />
+        <div className="px-4 pb-2 text-[10px] font-semibold tracking-[0.16em] text-white/55">OPERAÇÃO</div>
+        <nav aria-label="Navegação principal" className="flex flex-col gap-1 px-3">
           {ABAS.map(itemMenu)}
         </nav>
 
         {ehGerenteOuDelegado && (
           <>
-            <div className="mx-5 mb-3 mt-6 border-t border-white/15" />
-            <div className="px-5 pb-2 text-[10px] font-semibold tracking-[0.16em] text-white/45">GESTÃO</div>
-            <nav aria-label="Navegação de gestão" className="flex flex-col gap-1 pr-3">
+            <div className="mx-4 mb-3 mt-6 border-t border-white/15" />
+            <div className="px-4 pb-2 text-[10px] font-semibold tracking-[0.16em] text-white/55">GESTÃO</div>
+            <nav aria-label="Navegação de gestão" className="flex flex-col gap-1 px-3">
               {ABAS_GERENTE.map(itemMenu)}
             </nav>
           </>
         )}
 
-        <div className="mt-auto px-5 pb-5 pt-6">
-          <div className="border-t border-white/15 pt-3 text-[10px] tracking-wide text-white/45">
+        <div className="mt-auto px-4 pb-5 pt-6">
+          <div className="border-t border-white/15 pt-3 text-[9px] leading-relaxed tracking-wide text-white/55">
             SERVIÇO DE OPERAÇÃO · SAS
           </div>
-          <div className="sidebar-brand-lockup mt-3 flex items-center justify-center gap-2.5" aria-label="Accenture e Banco Montepio">
+          <div className="sidebar-brand-lockup mt-3 flex items-center justify-center gap-2" aria-label="Accenture e Banco Montepio">
             <MontepioLogo />
             <AccentureLogo />
           </div>
@@ -118,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function MontepioLogo() {
   return (
     <div className="sidebar-logo-plate sidebar-logo-plate--montepio" role="img" aria-label="Banco Montepio">
-      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
         <path
           d="M5.2 16.2c.5-5.3 5.5-8.7 11.2-9.6L35 2.4 25.8 13c-3.6 4.1-8.5 7.8-12.5 7.1-2.5-.4-3.4-2.2-2.7-4.3.6-1.9 2.6-3.3 5.3-3.8-4.5.3-8.2 1.6-10.7 4.2Zm.1 1.3c-1.9 2.7-1.2 6.3 1.6 9.1l9.5 8.7h11.7c-4.5-3.4-9.7-7.2-10.2-10-.3-1.7 1.2-3.2 3-3 6.2.8 11.6-7.5 14-14.2-3.7 4.4-8.4 9.2-14.5 10.5-3.7.8-7.4-.1-10.3-2.6-1.5-1.3-3.4-1.1-4.8 1.5Z"
           fill="white"
@@ -132,7 +143,7 @@ function MontepioLogo() {
 function AccentureLogo() {
   return (
     <div className="sidebar-logo-plate sidebar-logo-plate--accenture" role="img" aria-label="Accenture">
-      <svg viewBox="0 0 126 40" width="116" height="37" aria-hidden="true">
+      <svg viewBox="0 0 126 40" width="84" height="27" aria-hidden="true">
         <path d="m78 3 13 5-13 5" fill="none" stroke="#a100ff" strokeWidth="3.8" strokeLinecap="square" strokeLinejoin="miter" />
         <text x="5" y="30" fill="#44177a" fontFamily="Arial, Helvetica, sans-serif" fontSize="24" fontWeight="700" letterSpacing="-1.15">accenture</text>
       </svg>

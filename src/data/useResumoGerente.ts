@@ -41,17 +41,18 @@ interface ResumoGerente {
 }
 
 /**
- * Resumo global para a página Início do Gerente: feriados nacionais/
+ * Resumo operacional partilhado na página Início: feriados nacionais/
  * municipais sem ninguém confirmado para plantão, e quem da equipa
  * está ou vai estar ausente (hoje / próxima semana administrativa),
  * com a ação de escolher quem cobre a ausência — por semana civil
  * (Segunda a Sexta), já que uma ausência longa pode precisar de gente
  * diferente, ou ninguém, em cada semana (ver migração 0025).
  *
- * `ativo` evita consultas desnecessárias quando quem vê a página
- * Início não é Gerente/delegado.
+ * `ativo` permite suspender as consultas; `carregarResumoEquipa` evita
+ * descarregar a distribuição anual de férias quando a página mostra
+ * apenas os dados pessoais e as contagens agregadas.
  */
-export function useResumoGerente(ativo: boolean): ResumoGerente {
+export function useResumoGerente(ativo: boolean, carregarResumoEquipa = ativo): ResumoGerente {
   const [feriadosDoAno, setFeriadosDoAno] = useState<FeriadoDoAno[]>([])
   const [operadorH3ProximaSemanaId, setOperadorH3ProximaSemanaId] = useState<string | null>(null)
   const [ausenciasHoje, setAusenciasHoje] = useState<AusenciaComSemanas[]>([])
@@ -86,6 +87,13 @@ export function useResumoGerente(ativo: boolean): ResumoGerente {
       const inicioAno = `${hoje.getFullYear()}-01-01`
       const fimAno = `${hoje.getFullYear()}-12-31`
 
+      const consultaAusencias = supabase
+        .from('ferias')
+        .select('*, ferias_semanas(*)')
+        .eq('status', 'APROVADA')
+        .lte('data_inicio', proximaQuinta)
+        .gte('data_fim', hojeISO)
+
       const [
         { data: dadosFeriados },
         { data: dadosPlantoes },
@@ -100,19 +108,16 @@ export function useResumoGerente(ativo: boolean): ResumoGerente {
             .eq('voluntario', true)
             .gte('data_feriado', inicioAno)
             .lte('data_feriado', fimAno),
-          supabase
-            .from('ferias')
-            .select('*, ferias_semanas(*)')
-            .eq('status', 'APROVADA')
-            .lte('data_inicio', proximaQuinta)
-            .gte('data_fim', hojeISO),
-          supabase
-            .from('ferias')
-            .select('id, usuario_id, status, data_inicio, data_fim')
-            .eq('tipo', 'FERIAS')
-            .in('status', ['APROVADA', 'PENDENTE'])
-            .gte('data_inicio', inicioAno)
-            .lte('data_inicio', fimAno),
+          consultaAusencias,
+          carregarResumoEquipa
+            ? supabase
+                .from('ferias')
+                .select('id, usuario_id, status, data_inicio, data_fim')
+                .eq('tipo', 'FERIAS')
+                .in('status', ['APROVADA', 'PENDENTE'])
+                .gte('data_inicio', inicioAno)
+                .lte('data_inicio', fimAno)
+            : Promise.resolve({ data: null }),
           supabase
             .from('escala_semanal')
             .select('usuario_id')
@@ -195,7 +200,7 @@ export function useResumoGerente(ativo: boolean): ResumoGerente {
       cancelado = true
       supabase.removeChannel(canal)
     }
-  }, [ativo])
+  }, [ativo, carregarResumoEquipa])
 
   // substitutoId a null grava a decisão "Nenhum" — distinto de ainda
   // não haver linha nenhuma para esta semana (por decidir).
